@@ -18,6 +18,11 @@ info:
     During browser approval, email discovery offers OTP only when the requested
     owned address has an enabled email-OTP credential. An OTP credential for
     another address on the same account does not enable that option.
+    Before account proof succeeds, the browser may cancel its exact email OTP
+    challenge through Auth API and edit the address in the same approval flow.
+    Cancellation invalidates the old code and retains the session expiry,
+    cooldown, delivery limit, comparison budget, and discovery budget. It cannot
+    switch accounts after proof, including while terms or consent are pending.
   license:
     name: MIT
     identifier: MIT

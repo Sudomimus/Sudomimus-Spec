@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Native
-  version: 4.1.0
+  version: 5.0.0
   summary: Native client entry point for the Sudomimus authentication platform.
   description: |
     Native clients exchange a Steam Web API ticket, an application-scoped
@@ -323,11 +323,13 @@ paths:
             - `LegalAgreementRevisionMismatch` — the submitted terms revision,
               locale, or hash no longer matches the server's current text.
 
-            Acquire a fresh ticket before retrying either condition.
+            Use a fresh Steam ticket for each retry. After a
+            `LegalAgreementRevisionMismatch`, obtain the current agreement
+            challenge and confirm the new text before sending an acceptance.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/DirectIssueSteamTicketConflictError"
         "429":
           description: |
             Too many Steam-ticket attempts. Back off before acquiring and
@@ -691,6 +693,17 @@ components:
           $ref: "#/components/schemas/ErrandHandoff"
         agreement:
           $ref: "#/components/schemas/NativeLegalAgreementChallenge"
+    DirectIssueSteamTicketConflictError:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          description: Stable machine-readable reason code.
+        requiredRevision:
+          type: integer
+          minimum: 1
+          description: Current basic terms revision when the submitted acceptance does not match it.
     NativeLegalAgreementChallenge:
       type: object
       required: [documentType, requiredRevision, requiredAcceptanceEpoch, locales]

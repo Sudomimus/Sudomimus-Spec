@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Session
-  version: 5.0.0
+  version: 5.1.1
   summary: Application session lifecycle API.
   description: |
     Use the Session API to verify application tokens, rotate refresh tokens,
@@ -252,6 +252,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: A granted required account avatar awaits first publication, or the selected avatar changed again during the server's retry. Retry UserInfo with the same valid access token.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                    enum: [temporarily_unavailable]
   /claim-state:
     get:
       operationId: claimState
@@ -534,7 +545,7 @@ components:
         picture_animated:
           type: string
           format: uri
-          description: Sector-scoped avatar animation URL when requested. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.
+          description: Animation URL for this application’s account-avatar grant or its sector placeholder. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.
     UserInfoClaimStateView:
       type: object
       additionalProperties: false

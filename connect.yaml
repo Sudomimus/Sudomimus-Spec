@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 5.0.0
+  version: 5.1.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -457,7 +457,7 @@ components:
       properties:
         alg:
           type: string
-          enum: [RS256]
+          enum: [RS256, ML-DSA-44]
         kid:
           type: string
           minLength: 1
@@ -511,7 +511,7 @@ components:
       properties:
         alg:
           type: string
-          enum: [RS256]
+          enum: [RS256, ML-DSA-44]
         kid:
           type: string
           minLength: 1

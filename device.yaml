@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Device
-  version: 5.0.0
+  version: 5.0.1
   summary: Device authorization API for public clients.
   description: |
     Public clients use the Device API to obtain a device code, send the user to
@@ -23,6 +23,9 @@ info:
     Cancellation invalidates the old code and retains the session expiry,
     cooldown, delivery limit, comparison budget, and discovery budget. It cannot
     switch accounts after proof, including while terms or consent are pending.
+    Application access and refresh JWTs use the active application signing key.
+    The Session application JWKS publishes the algorithm for each key ID.
+    Supported application signing algorithms are RS256 and ML-DSA-44.
   license:
     name: MIT
     identifier: MIT

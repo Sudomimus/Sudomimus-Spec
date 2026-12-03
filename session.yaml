@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Session
-  version: 5.1.1
+  version: 5.2.0
   summary: Application session lifecycle API.
   description: |
     Use the Session API to verify application tokens, rotate refresh tokens,
@@ -38,9 +38,10 @@ paths:
       summary: Fetch the public signing keys for one application's tokens.
       description: |
         Returns the public JWK Set for application access and refresh tokens.
-        Select the key whose `kid` matches the JWT JOSE header. Unknown `kid`
-        values should trigger one immediate refresh before rejection. The set
-        contains no private key material and at most 32 keys.
+        Match each JWT to its public key by `kid` and require its protected
+        `alg` to match the registered key algorithm. Refresh the set once on
+        an unknown `kid`. The set contains at most 32 public keys with unique
+        identifiers. During rotation it can contain both RSA and AKP keys.
       parameters:
         - name: applicationAnchor
           in: path
@@ -83,8 +84,11 @@ paths:
       description: |
         Rotates an ordinary application refresh token and returns a new access
         token and refresh token. Replace the stored refresh token after every
-        success. A near-simultaneous retry may receive the already-issued
-        winning token pair. Reuse outside that allowance revokes the session;
+        success. An eligible near-simultaneous retry receives the exact refresh
+        token committed by the winning rotation and a fresh access token.
+        Across a planned signing-key change these tokens can have different
+        `kid` and `alg` values. Verify each token with its own key.
+        Reuse outside that allowance revokes the session;
         restart through an initial issuance flow. OIDC sessions must use the
         OIDC `/token` endpoint instead. Workload refresh tokens have the same
         actor-free wire shape; the authoritative session restores the Workload
@@ -98,8 +102,8 @@ paths:
       responses:
         "200":
           description: |
-            New access and refresh tokens issued. A near-simultaneous retry may
-            receive the token pair already issued for the same rotation.
+            A fresh access token and the current refresh token. Eligible
+            concurrent callers receive the same refresh token bytes.
           headers:
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
@@ -159,6 +163,15 @@ paths:
           description: |
             Reason `AuthorizationArtifactStale`: identity authority changed
             during refresh. Restart through an initial issuance flow.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: |
+            Reason `InternalServerError`. The service could not confirm signing
+            authority during rotation. It returns no credentials and does not
+            classify a planned key change as token reuse.
           content:
             application/json:
               schema:
@@ -412,6 +425,15 @@ components:
         is accepted only once for `/revoke-all`.
   schemas:
     ApplicationJsonWebKey:
+      oneOf:
+        - $ref: "#/components/schemas/RsaApplicationJsonWebKey"
+        - $ref: "#/components/schemas/MlDsa44ApplicationJsonWebKey"
+      discriminator:
+        propertyName: kty
+        mapping:
+          RSA: "#/components/schemas/RsaApplicationJsonWebKey"
+          AKP: "#/components/schemas/MlDsa44ApplicationJsonWebKey"
+    RsaApplicationJsonWebKey:
       type: object
       additionalProperties: false
       required: [kty, n, e, kid, use, alg]
@@ -421,12 +443,17 @@ components:
           enum: [RSA]
         n:
           type: string
-          description: Base64url-encoded RSA modulus.
+          minLength: 342
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: Odd RSA modulus of at least 2048 bits, encoded as an unpadded Base64urlUInt without leading zero bytes.
         e:
           type: string
-          description: Base64url-encoded RSA public exponent.
+          minLength: 2
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: Odd public exponent of at least 3 and less than the modulus, encoded as an unpadded Base64urlUInt.
         kid:
           type: string
+          minLength: 1
           description: Stable signing-key identifier copied into JWT JOSE headers.
         use:
           type: string
@@ -434,6 +461,30 @@ components:
         alg:
           type: string
           enum: [RS256]
+    MlDsa44ApplicationJsonWebKey:
+      type: object
+      additionalProperties: false
+      required: [kty, pub, kid, use, alg]
+      properties:
+        kty:
+          type: string
+          enum: [AKP]
+        pub:
+          type: string
+          minLength: 1750
+          maxLength: 1750
+          pattern: "^[A-Za-z0-9_-]{1749}[AQgw]$"
+          description: The 1312-byte ML-DSA-44 public key, encoded as unpadded base64url.
+        kid:
+          type: string
+          minLength: 1
+          description: Stable signing-key identifier copied into JWT JOSE headers.
+        use:
+          type: string
+          enum: [sig]
+        alg:
+          type: string
+          enum: [ML-DSA-44]
     ApplicationJwksResponse:
       type: object
       additionalProperties: false

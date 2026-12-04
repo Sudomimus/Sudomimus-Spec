@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Device
-  version: 5.0.1
+  version: 5.0.2
   summary: Device authorization API for public clients.
   description: |
     Public clients use the Device API to obtain a device code, send the user to
     browser approval, and poll for ordinary Sudomimus application tokens. No
     client secret is required. After issuance, use the Session API to refresh,
     inspect, or revoke the resulting session.
-    Browser approval confirms platform Basic Terms separately from application
-    sharing consent. A valid existing platform receipt skips the terms step.
+    Applications can require explicit platform Basic Terms during browser approval.
+    This is off by default. A current account receipt satisfies every application
+    that enables it. Application sharing consent is a separate decision.
     Accepting platform terms does not create application-sharing decisions.
     Browser Auth API responses also carry a server-owned flowTasks snapshot.
     This browser presentation contract does not change Device API polling.
@@ -146,8 +147,8 @@ paths:
             - `slow_down` - the client is polling too quickly. Use the returned
               `interval` value for subsequent polls.
             - `access_denied` - the user or current policy denied issuance.
-              A preexisting approval is also refused when the account lacks
-              the current basic terms receipt. Start a new browser approval.
+              A preexisting approval is also refused when the application requires
+              explicit Basic Terms and the account lacks the current receipt. Start a new browser approval.
             - `expired_token` - the device authorization session expired.
             - `invalid_request` - the request body is missing, malformed, or
               structurally invalid; or the `deviceCode` is unknown or has

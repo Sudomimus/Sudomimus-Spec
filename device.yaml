@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Device
-  version: 5.0.2
+  version: 6.0.0
   summary: Device authorization API for public clients.
   description: |
     Public clients use the Device API to obtain a device code, send the user to
@@ -368,6 +368,8 @@ components:
       description: |
         Live policy and consent view for UserInfo disclosure. Avatar animation is
         subordinate to account-avatar consent; profile values are not in tokens.
+        Approval collects missing required name parts. A user can satisfy a required
+        surname by explicitly declaring that they have no surname.
       required:
         - email
         - firstName

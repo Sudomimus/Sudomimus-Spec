@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Session
-  version: 5.2.1
+  version: 6.0.0
   summary: Application session lifecycle API.
   description: |
     Use the Session API to verify application tokens, rotate refresh tokens,
@@ -589,7 +589,7 @@ components:
           type: string
         family_name:
           type: string
-          description: The approved structured surname. Empty when an approved structured first name is known and the account has no surname. A complete display name alone does not establish this claim.
+          description: The approved structured surname or an empty string when the user explicitly declares no surname. An unanswered surname is unavailable.
         picture:
           type: string
           format: uri

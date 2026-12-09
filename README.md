@@ -5,8 +5,8 @@ Sudomimus APIs. One file per public service.
 
 | File | Service | Purpose |
 | --- | --- | --- |
-| [`connect.yaml`](connect.yaml) | `connect` | Inquiry lifecycle (Establish / StatusPoll / Redeem / Info) |
-| [`session.yaml`](session.yaml) | `session-api` | Ordinary application session lifecycle (Refresh / Introspect / Logout / RevokeAll) |
+| [`connect.yaml`](connect.yaml) | `connect` | Inquiry lifecycle and signed application-created account handoffs |
+| [`session.yaml`](session.yaml) | `session-api` | Application session lifecycle, including temporary handoff sessions (Refresh / Introspect / Logout / RevokeAll) |
 | [`native.yaml`](native.yaml) | `native` | Direct-issue (Steam ticket / access key) + errand status polling (`GET /errand/{errandKey}/status`) |
 | [`device.yaml`](device.yaml) | `device-api` | Device authorization for public clients (`POST /device-authorize` / `POST /device-token`) |
 

@@ -1,22 +1,21 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.0.0
+  version: 6.1.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
     Clients use it to establish an authentication inquiry, poll its status,
     redeem the realized inquiry for application tokens, and fetch localized
-    application metadata.
+    application metadata. Opted-in applications can also provision claimable
+    accounts and manage their temporary sessions and handoff links.
   license:
     name: MIT
     identifier: MIT
 servers:
   - url: https://connect-api.sudomimus.com
     description: Production
-# Default: no HTTP-level auth. Endpoints other than /establish carry their
-# credentials (inquiry / refresh tokens) in the request body. /establish
-# overrides this with the SudomimusClientJWT scheme.
+# Signed endpoints declare their SudomimusClientJWT requirement per operation.
 security: []
 paths:
   /health:
@@ -33,6 +32,177 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /claimable-accounts/create:
+    post:
+      operationId: claimCreate
+      summary: Provision an Account and return its durable claimId. An exact retry returns only the original claimId.
+      security:
+        - SudomimusClientJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [applicationAnchor, operation, requestIdentifier]
+              properties:
+                applicationAnchor: { type: string }
+                operation: { const: create }
+                requestIdentifier: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      responses:
+        "200":
+          description: Successful signed operation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimableAccountCreated" }
+        default:
+          description: Request rejected or handoff unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /claimable-accounts/status:
+    post:
+      operationId: claimStatus
+      summary: Read the handoff state without retrieving any personal account data.
+      security:
+        - SudomimusClientJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [applicationAnchor, operation, claimId]
+              properties:
+                applicationAnchor: { type: string }
+                operation: { const: status }
+                claimId: { $ref: '#/components/schemas/ClaimId' }
+      responses:
+        "200":
+          description: Successful signed operation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimableAccountStatus" }
+        default:
+          description: Request rejected or handoff unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /claimable-accounts/link:
+    post:
+      operationId: claimLink
+      summary: Replace the current claim secret and return a shareable Core link. Replacing the link immediately invalidates the previous one.
+      security:
+        - SudomimusClientJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [applicationAnchor, operation, claimId]
+              properties:
+                applicationAnchor: { type: string }
+                operation: { const: link }
+                claimId: { $ref: '#/components/schemas/ClaimId' }
+                lifetimeSeconds: { type: integer, minimum: 1, maximum: 2592000, default: 259200 }
+      responses:
+        "200":
+          description: Successful signed operation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimableAccountLink" }
+        default:
+          description: Request rejected or handoff unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /claimable-accounts/cancel:
+    post:
+      operationId: claimCancel
+      summary: Permanently cancel a pending handoff and release its application quota slot.
+      security:
+        - SudomimusClientJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [applicationAnchor, operation, claimId]
+              properties:
+                applicationAnchor: { type: string }
+                operation: { const: cancel }
+                claimId: { $ref: '#/components/schemas/ClaimId' }
+      responses:
+        "200":
+          description: Successful signed operation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimableAccountStatus" }
+        default:
+          description: Request rejected or handoff unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /claimable-accounts/session:
+    post:
+      operationId: claimSession
+      summary: Issue a fresh independent temporary session while the handoff is pending and current application admission rules allow it.
+      security:
+        - SudomimusClientJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [applicationAnchor, operation, claimId]
+              properties:
+                applicationAnchor: { type: string }
+                operation: { const: session }
+                claimId: { $ref: '#/components/schemas/ClaimId' }
+      responses:
+        "200":
+          description: Successful signed operation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemporarySession" }
+        default:
+          description: Request rejected or handoff unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /establish:
     post:
       operationId: establish
@@ -300,6 +470,36 @@ components:
             available without a URL. If supplied, the array MUST be non-empty.
           items:
             $ref: "#/components/schemas/ReturnMethodDeclaration"
+    ClaimId:
+      type: string
+      pattern: "^clm_[0-9a-f]{32}$"
+    TemporarySession:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    ClaimableAccountCreated:
+      type: object
+      required: [claimId]
+      dependentRequired:
+        accessToken: [refreshToken]
+        refreshToken: [accessToken]
+      properties:
+        claimId: { $ref: "#/components/schemas/ClaimId" }
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    ClaimableAccountStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [PENDING, CLAIMED, CANCELLED] }
+    ClaimableAccountLink:
+      type: object
+      required: [claimUrl, expiresAtEpoch]
+      properties:
+        claimUrl: { type: string, format: uri, description: "Bearer link. Give it only to the intended recipient." }
+        expiresAtEpoch: { type: integer, description: "Expiration in Unix seconds." }
     EstablishResponse:
       type: object
       required:

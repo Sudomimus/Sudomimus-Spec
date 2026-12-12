@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Session
-  version: 6.1.0
+  version: 6.1.3
   summary: Application session lifecycle API.
   description: |
     Use the Session API to verify application tokens, rotate refresh tokens,
@@ -72,7 +72,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: The JWK Set lookup failed. See `reason` for details.
           content:
             application/json:
               schema:
@@ -135,7 +135,8 @@ paths:
             - `RefreshTokenInvalidSignature` — signature verification failed.
             - `RefreshTokenSuspended` — the session is suspended.
             - `RefreshTokenExpired` — the token is past its `exp`.
-            - `RefreshTokenRevoked` — the session is revoked.
+            - `RefreshTokenRevoked` — the session is revoked or its identity
+              authority changed before rotation completed. Start a new sign-in.
             - `RefreshTokenFamilyCompromised` — a stale token version was used;
               the session is now revoked.
 
@@ -166,14 +167,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: |
-            Reason `AuthorizationArtifactStale`: identity authority changed
-            during refresh. Restart through an initial issuance flow.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "503":
           description: |
             Reason `InternalServerError`. The service could not confirm signing
@@ -184,7 +177,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: If token rotation fails, check `reason` before attempting another refresh.
           content:
             application/json:
               schema:
@@ -223,7 +216,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: A failed lookup leaves the session’s active status unknown.
           content:
             application/json:
               schema:
@@ -354,7 +347,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LogoutResponse"
         default:
-          description: Error response.
+          description: Malformed logout requests return `InvalidBody` without confirming revocation.
           content:
             application/json:
               schema:
@@ -395,7 +388,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: Revocation is unconfirmed. Check `reason` for the cause.
           content:
             application/json:
               schema:

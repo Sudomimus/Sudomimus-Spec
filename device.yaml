@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Device
-  version: 6.0.0
+  version: 6.0.1
   summary: Device authorization API for public clients.
   description: |
     Public clients use the Device API to obtain a device code, send the user to
@@ -106,7 +106,7 @@ paths:
         "503":
           description: Device authorization is temporarily unavailable.
         default:
-          description: Error response.
+          description: When present, `reason` explains why no device code was issued.
           content:
             application/json:
               schema:
@@ -176,7 +176,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeviceTokenError"
         default:
-          description: Error response.
+          description: Failures outside the polling protocol use the general `Error` schema.
           content:
             application/json:
               schema:

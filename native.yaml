@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Native
-  version: 6.0.0
+  version: 6.0.1
   summary: Native client entry point for the Sudomimus authentication platform.
   description: |
     Native clients exchange a Steam Web API ticket, an application-scoped
@@ -135,7 +135,7 @@ paths:
         "503":
           description: Access-key issuance is temporarily unavailable.
         default:
-          description: Error response.
+          description: Other access-key failures may include a `reason` without an `errand`.
           content:
             application/json:
               schema:
@@ -231,7 +231,7 @@ paths:
         "503":
           description: Public-key issuance is temporarily unavailable.
         default:
-          description: Error response.
+          description: Other public-key failures may include a `reason` without an `errand`.
           content:
             application/json:
               schema:
@@ -345,7 +345,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: If Steam sign-in fails, check for a response body before reading `reason`.
           content:
             application/json:
               schema:
@@ -393,7 +393,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         default:
-          description: Error response.
+          description: The service returns `InvalidBody` for malformed errand requests.
           content:
             application/json:
               schema:
@@ -423,7 +423,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrandStatusResponse"
         default:
-          description: Error response.
+          description: The status lookup failed. An unknown key still returns HTTP 200 with `EXPIRED`.
           content:
             application/json:
               schema:

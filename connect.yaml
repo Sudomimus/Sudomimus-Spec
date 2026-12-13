@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.2.0
+  version: 6.3.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -796,6 +796,12 @@ components:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintMicrosoftOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintXOAuth"
@@ -820,6 +826,12 @@ components:
           GOOGLE_OAUTH: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuth"
           GITHUB_OAUTH: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuth"
           GITHUB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
+          DISCORD_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
+          GOOGLE_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
+          GITLAB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
+          X_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
+          BATTLENET_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
+          MICROSOFT_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintMicrosoftOAuthByoa"
           DISCORD_OAUTH: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuth"
           BATTLENET_OAUTH: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuth"
           X_OAUTH: "#/components/schemas/AuthenticationRuleConstraintXOAuth"
@@ -994,6 +1006,72 @@ components:
               enum: [GITHUB_OAUTH_BYOA]
             payload:
               $ref: "#/components/schemas/AuthenticationRuleGitHubOAuthByoaPayload"
+    AuthenticationRuleConstraintDiscordOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [DISCORD_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleDiscordOAuthByoaPayload"
+    AuthenticationRuleConstraintGoogleOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [GOOGLE_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleGoogleOAuthByoaPayload"
+    AuthenticationRuleConstraintGitLabOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [GITLAB_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
+    AuthenticationRuleConstraintXOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [X_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
+    AuthenticationRuleConstraintBattleNetOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [BATTLENET_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
+    AuthenticationRuleConstraintMicrosoftOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [MICROSOFT_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
     AuthenticationRuleConstraintDiscordOAuth:
       allOf:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
@@ -1179,7 +1257,7 @@ components:
         Match only the selected organization-owned GitHub OAuth connector.
         Organization membership and token lifetimes apply per connector.
         An empty list accepts any GitHub account through that connector.
-      required: [connectorAnchor, allowedGitHubOrgs]
+      required: [connectorAnchor]
       additionalProperties: false
       properties:
         connectorAnchor:
@@ -1187,6 +1265,52 @@ components:
           minLength: 1
           maxLength: 2048
         allowedGitHubOrgs:
+          type: array
+          maxItems: 128
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2048
+    AuthenticationRuleOAuthConnectorPayload:
+      type: object
+      description: Select an enabled connector for this provider in the application organization.
+      required: [connectorAnchor]
+      additionalProperties: false
+      properties:
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+    AuthenticationRuleDiscordOAuthByoaPayload:
+      type: object
+      description: Select one organization-owned Discord connector. A non-empty list requires membership in at least one listed guild.
+      required: [connectorAnchor]
+      additionalProperties: false
+      properties:
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        allowedDiscordGuilds:
+          type: array
+          maxItems: 128
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2048
+    AuthenticationRuleGoogleOAuthByoaPayload:
+      type: object
+      description: Select one organization-owned Google connector. A non-empty list requires a matching Workspace hosted domain.
+      required: [connectorAnchor]
+      additionalProperties: false
+      properties:
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        allowedHostedDomains:
           type: array
           maxItems: 128
           uniqueItems: true

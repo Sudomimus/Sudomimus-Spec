@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.1.1
+  version: 6.2.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -795,6 +795,7 @@ components:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintAutomationPublicKeyDirect"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuth"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuth"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintXOAuth"
@@ -818,6 +819,7 @@ components:
           AUTOMATION_PUBLIC_KEY_DIRECT: "#/components/schemas/AuthenticationRuleConstraintAutomationPublicKeyDirect"
           GOOGLE_OAUTH: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuth"
           GITHUB_OAUTH: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuth"
+          GITHUB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
           DISCORD_OAUTH: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuth"
           BATTLENET_OAUTH: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuth"
           X_OAUTH: "#/components/schemas/AuthenticationRuleConstraintXOAuth"
@@ -981,6 +983,17 @@ components:
               enum: [GITHUB_OAUTH]
             payload:
               $ref: "#/components/schemas/AuthenticationRuleGitHubOAuthPayload"
+    AuthenticationRuleConstraintGitHubOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [GITHUB_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleGitHubOAuthByoaPayload"
     AuthenticationRuleConstraintDiscordOAuth:
       allOf:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
@@ -1152,6 +1165,27 @@ components:
         - allowedGitHubOrgs
       additionalProperties: false
       properties:
+        allowedGitHubOrgs:
+          type: array
+          maxItems: 128
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2048
+    AuthenticationRuleGitHubOAuthByoaPayload:
+      type: object
+      description: |
+        Match only the selected organization-owned GitHub OAuth connector.
+        Organization membership and token lifetimes apply per connector.
+        An empty list accepts any GitHub account through that connector.
+      required: [connectorAnchor, allowedGitHubOrgs]
+      additionalProperties: false
+      properties:
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 2048
         allowedGitHubOrgs:
           type: array
           maxItems: 128

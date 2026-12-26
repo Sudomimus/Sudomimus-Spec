@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.3.0
+  version: 6.4.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -228,6 +228,8 @@ paths:
         "200":
           description: Inquiry established.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -237,16 +239,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/EstablishResponse"
         "401":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: Client-auth JWT missing, malformed, expired, or invalid.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "403":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: |
             Application is not ACTIVE, or its parent Sector or Organization is
             unavailable.
             Reason `ApplicationNotActive`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "400":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
+          description: The request failed validation or the selected return configuration was rejected.
           content:
             application/json:
               schema:
@@ -271,6 +288,8 @@ paths:
         "200":
           description: Current status of the inquiry.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -299,6 +318,8 @@ paths:
         "200":
           description: Tokens issued.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -308,6 +329,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/RedeemResponse"
         "400":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: |
             The inquiry could not be redeemed. The `reason` distinguishes:
 
@@ -322,6 +346,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "403":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: |
             The attempt was refused. The `reason` distinguishes:
 
@@ -343,6 +370,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: |
             Reason `AuthorizationArtifactStale`: identity authority changed
             after authentication. Start a new inquiry before retrying.
@@ -381,6 +411,16 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   headers:
+    LoginDiagnosticReference:
+      description: |
+        Optional Login Debugger reference for a recognized login attempt when
+        the application has enabled capture. This value grants no access.
+        Organization admins and owners can look it up in With for 24 hours
+        after the attempt starts. Capture is best effort. A reference does
+        not guarantee a stored record. Never use it to determine login success.
+      schema:
+        type: string
+        pattern: '^lgd_[0-9]{13}_[a-f0-9]{32}$'
     CredentialCacheControl:
       description: Prevent storage of the credential-bearing response.
       schema:

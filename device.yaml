@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Device
-  version: 6.0.1
+  version: 6.1.0
   summary: Device authorization API for public clients.
   description: |
     Public clients use the Device API to obtain a device code, send the user to
@@ -69,6 +69,8 @@ paths:
         "200":
           description: Device authorization session created.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -84,6 +86,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "403":
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
           description: |
             The application cannot start device authorization. The `reason`
             distinguishes:
@@ -130,6 +135,8 @@ paths:
         "200":
           description: Tokens issued and the device authorization session consumed.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -154,6 +161,8 @@ paths:
               structurally invalid; or the `deviceCode` is unknown or has
               already been consumed.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -167,6 +176,8 @@ paths:
             Token issuance failed. Stop polling and start a new device
             authorization if the user wants to retry.
           headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
             Cache-Control:
               $ref: "#/components/headers/CredentialCacheControl"
             Pragma:
@@ -183,6 +194,16 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   headers:
+    LoginDiagnosticReference:
+      description: |
+        Optional Login Debugger reference for a recognized login attempt when
+        the application has enabled capture. This value grants no access.
+        Organization admins and owners can look it up in With for 24 hours
+        after the attempt starts. Capture is best effort. A reference does
+        not guarantee a stored record. Never use it to determine login success.
+      schema:
+        type: string
+        pattern: '^lgd_[0-9]{13}_[a-f0-9]{32}$'
     CredentialCacheControl:
       description: Prevent storage of the token or polling response.
       schema:

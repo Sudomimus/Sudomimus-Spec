@@ -8,6 +8,8 @@ info:
     access key, or a signed Ed25519 public-key assertion for Sudomimus
     application tokens. Direct issuance completes in one request without a
     browser handoff or inquiry polling.
+    When an application uses an EMAIL rule, only the domain ignores case.
+    The local part preserves case and plus tags.
     Application access and refresh JWTs use the active application signing key.
     The Session application JWKS publishes the algorithm for each key ID.
     Supported application signing algorithms are RS256 and ML-DSA-44.

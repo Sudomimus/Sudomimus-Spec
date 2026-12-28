@@ -1514,7 +1514,9 @@ components:
           uniqueItems: true
           description: |
             List of email addresses or glob patterns the realized identity
-            must match.
+            must match. The local part is case-sensitive, including plus
+            tags. Only the domain is lowercased. A star matches zero or
+            more characters. The same comparison applies to saved EMAIL rules.
           items:
             type: string
             maxLength: 254

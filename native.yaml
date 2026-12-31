@@ -599,6 +599,7 @@ components:
           type: integer
           format: int64
           minimum: 1
+          maximum: 4294967295
           description: |
             Steam App ID under which the ticket was generated. Must be
             allow-listed by the application's `STEAM_TICKET` authentication

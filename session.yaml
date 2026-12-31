@@ -425,7 +425,7 @@ components:
         string `"sudomimus-session"`. The JWT is RS256-signed with the
         application's client-auth private key and carries `iss`, `iat`, `exp`,
         `jti`, and `body_sha256` exactly like Connect `/establish`. Each `jti`
-        is accepted only once for `/revoke-all`.
+        is accepted only once for `/revoke-all`. The `exp` claim must follow `iat` and be representable in whole milliseconds.
   schemas:
     ApplicationJsonWebKey:
       oneOf:

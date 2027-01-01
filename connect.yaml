@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.4.0
+  version: 6.5.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -838,6 +838,7 @@ components:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintAppleOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
@@ -868,6 +869,7 @@ components:
           GITHUB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitHubOAuthByoa"
           DISCORD_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
           GOOGLE_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
+          APPLE_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintAppleOAuthByoa"
           GITLAB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
           X_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
           BATTLENET_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
@@ -1068,6 +1070,17 @@ components:
               enum: [GOOGLE_OAUTH_BYOA]
             payload:
               $ref: "#/components/schemas/AuthenticationRuleGoogleOAuthByoaPayload"
+    AuthenticationRuleConstraintAppleOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [APPLE_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
     AuthenticationRuleConstraintGitLabOAuthByoa:
       allOf:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"

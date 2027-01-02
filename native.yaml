@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Native
-  version: 6.1.0
+  version: 6.3.0
   summary: Native client entry point for the Sudomimus authentication platform.
   description: |
-    Native clients exchange a Steam Web API ticket, an application-scoped
-    access key, or a signed Ed25519 public-key assertion for Sudomimus
-    application tokens. Direct issuance completes in one request without a
-    browser handoff or inquiry polling.
+    Native clients exchange a Google ID token, Apple authorization code, Steam Web API
+    ticket, access key, or signed Ed25519 assertion for application tokens.
+    Google and Apple require a one-time challenge before native sign-in.
+    Direct issuance does not require a browser Inquiry. Some applications
+    require terms confirmation, consent or profile completion.
     When an application uses an EMAIL rule, only the domain ignores case.
     The local part preserves case and plus tags.
     Application access and refresh JWTs use the active application signing key.
@@ -265,6 +266,250 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /direct-issue/google/challenge:
+    post:
+      operationId: googleChallenge
+      summary: Start a native Sign in with Google attempt.
+      description: |
+        Supply the application, Google connector and native client ID from one
+        GOOGLE_NATIVE_BYOA rule. Use the returned nonce unchanged in the
+        Google request. The challenge expires in five minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleChallengeRequest"
+      responses:
+        "200":
+          description: One-time Google challenge.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleChallengeResponse"
+        "400":
+          description: Malformed request or invalid native client ID.
+        "403":
+          description: ApplicationNotActive or Layer1Denied.
+        "404":
+          description: ApplicationNotFound.
+        "429":
+          description: Too many challenges. Back off before retrying.
+        "503":
+          description: Challenge creation unavailable.
+  /direct-issue/google:
+    post:
+      operationId: directIssueGoogle
+      summary: Exchange a native Google ID token for application tokens.
+      description: |
+        Submit the original target and a fresh Google ID token from Android or iOS.
+        The service consumes the challenge once. It checks the signed audience
+        against the connector Web client ID, azp against the native client ID,
+        and nonce against the original challenge. Only the signed hd claim can
+        satisfy a Workspace restriction. Every retry requires a new challenge
+        and token. Keep both out of logs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectIssueGoogleRequest"
+      responses:
+        "200":
+          description: Tokens issued.
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueOAuthResponse"
+        "400":
+          description: InvalidBody.
+        "401":
+          description: GoogleIdTokenInvalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: |
+            The attempt was refused. The response `reason` distinguishes:
+
+            - `Layer1Denied`, `Layer2Denied`, `Layer3Denied` — application
+              policy rejected the attempt.
+            - `ApplicationNotActive` — the application is unavailable.
+            - `AccountDisabled` or `AccountDeleted` — the account is
+              unavailable for issuance.
+            - `EmailDomainBlocked`, `EmailDomainRequiresSso`, or
+              `SsoAuthorityConflict` — email-domain policy prevents issuance.
+            - `ClaimConsentRequired` or `RequiredClaimDataMissing` — browser
+              interaction is required before direct issuance can continue.
+            - `LegalAgreementRequired` — the application requires explicit Basic Terms. The native
+              client must display the exact terms and obtain confirmation before retrying.
+
+            Claim-gate responses also include `claims` and an `errand` browser
+            handoff. Open `errand.url`, wait or poll its status, then acquire a
+            fresh Google challenge and ID token and retry once after completion.
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueDeniedError"
+        "404":
+          description: Application anchor not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: |
+            AuthorizationArtifactStale for a missing, expired, used or
+            mismatched challenge or changed authority. LegalAgreementRevisionMismatch
+            requires a new confirmation of the current terms. OAuthProviderAlreadyLinked
+            means a different Google identity is already bound to the account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueGoogleConflictError"
+        "500":
+          description: Session or token issuance failed.
+  /direct-issue/apple/challenge:
+    post:
+      operationId: appleChallenge
+      summary: Start a native Sign in with Apple attempt.
+      description: |
+        Supply the application, Apple connector and Bundle ID from one
+        APPLE_NATIVE_BYOA rule. Use the returned nonce unchanged in the
+        Apple request. The challenge expires in five minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppleChallengeRequest"
+      responses:
+        "200":
+          description: One-time Apple challenge.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppleChallengeResponse"
+        "400":
+          description: Malformed request or invalid Bundle ID.
+        "403":
+          description: ApplicationNotActive or Layer1Denied.
+        "404":
+          description: ApplicationNotFound.
+        "429":
+          description: Too many challenges. Back off before retrying.
+        "503":
+          description: Challenge creation unavailable.
+  /direct-issue/apple:
+    post:
+      operationId: directIssueApple
+      summary: Exchange a native Apple authorization code for application tokens.
+      description: |
+        Send the original target fields and challenge with a fresh native
+        authorization code. The service verifies the Apple token against the
+        Bundle ID and nonce. Only the signed token may supply a verified email.
+        The service consumes the challenge before contacting Apple. Never
+        replay a request. Every retry needs a new challenge and Apple code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectIssueAppleRequest"
+      responses:
+        "200":
+          description: Tokens issued.
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueOAuthResponse"
+        "400":
+          description: InvalidBody.
+        "401":
+          description: AppleTokenExchangeFailed or AppleIdTokenInvalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: |
+            The attempt was refused. The response `reason` distinguishes:
+
+            - `Layer1Denied`, `Layer2Denied`, `Layer3Denied` — application
+              policy rejected the attempt.
+            - `ApplicationNotActive` — the application is unavailable.
+            - `AccountDisabled` or `AccountDeleted` — the account is
+              unavailable for issuance.
+            - `EmailDomainBlocked`, `EmailDomainRequiresSso`, or
+              `SsoAuthorityConflict` — email-domain policy prevents issuance.
+            - `ClaimConsentRequired` or `RequiredClaimDataMissing` — browser
+              interaction is required before direct issuance can continue.
+            - `LegalAgreementRequired` — the application requires explicit Basic Terms. The native
+              client must display the exact terms and obtain confirmation before retrying.
+
+            Claim-gate responses also include `claims` and an `errand` browser
+            handoff. Open `errand.url`, wait or poll its status, then acquire a
+            fresh Apple challenge and authorization code and retry once after completion.
+          headers:
+            Sudomimus-Diagnostic-Reference:
+              $ref: "#/components/headers/LoginDiagnosticReference"
+            Cache-Control:
+              $ref: "#/components/headers/CredentialCacheControl"
+            Pragma:
+              $ref: "#/components/headers/CredentialPragma"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueDeniedError"
+        "404":
+          description: Application anchor not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: |
+            AuthorizationArtifactStale for a missing, expired, used or
+            mismatched challenge or changed authority. LegalAgreementRevisionMismatch
+            requires a new confirmation of the current terms.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectIssueAppleConflictError"
+        "500":
+          description: Session or token issuance failed.
   /direct-issue/steam-ticket:
     post:
       operationId: directIssueSteamTicket
@@ -575,6 +820,205 @@ components:
         refreshToken:
           type: string
           description: Long-lived refresh token JWT with stable payload `sid`, version identifier `jti`, and positive `rotationVersion`. It contains no user identifier. Use Session API `/refresh` for renewal without re-presenting the access key.
+    GoogleChallengeRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationAnchor, connectorAnchor, nativeClientId]
+      properties:
+        applicationAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Enabled Google connector selected by the native rule.
+        nativeClientId:
+          type: string
+          maxLength: 256
+          pattern: '^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$'
+          description: Android or iOS OAuth client ID selected by the native rule.
+    GoogleChallengeResponse:
+      type: object
+      required: [challenge, nonce, expiresAt]
+      properties:
+        challenge:
+          type: string
+          minLength: 43
+          maxLength: 43
+          description: Opaque single-use value. Keep in memory and submit with the ID token.
+        nonce:
+          type: string
+          description: Pass unchanged to Google Sign-In as the request nonce.
+        expiresAt:
+          type: string
+          format: date-time
+    DirectIssueGoogleRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationAnchor, connectorAnchor, nativeClientId, challenge, idToken]
+      properties:
+        applicationAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Enabled Google connector selected by the native rule.
+        nativeClientId:
+          type: string
+          maxLength: 256
+          pattern: '^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$'
+          description: Android or iOS OAuth client ID selected by the native rule.
+        challenge:
+          type: string
+          minLength: 43
+          maxLength: 43
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          description: Fresh signed Google ID token with the requested nonce and mobile presenter.
+        agreementAcceptance:
+          type: object
+          additionalProperties: false
+          required: [revision, locale, contentSha256, confirmed]
+          description: |
+            Used for applications requiring explicit Basic Terms, after the native client displayed the complete
+            versioned basic terms and received an affirmative confirmation.
+            A prior `LegalAgreementRequired` response supplies the text and
+            digest. Start a fresh Google challenge and use a new ID token for this retry.
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+            locale:
+              type: string
+              enum: [en-US, zh-CN]
+            contentSha256:
+              type: string
+              pattern: "^[a-f0-9]{64}$"
+            confirmed:
+              type: boolean
+              const: true
+    AppleChallengeRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationAnchor, connectorAnchor, bundleId]
+      properties:
+        applicationAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Enabled Apple connector selected by the native rule.
+        bundleId:
+          type: string
+          maxLength: 255
+          pattern: '^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$'
+          description: Exact case-sensitive iOS Bundle ID allowed by the same rule.
+    AppleChallengeResponse:
+      type: object
+      required: [challenge, nonce, expiresAt]
+      properties:
+        challenge:
+          type: string
+          minLength: 43
+          maxLength: 43
+          description: Opaque single-use value. Keep in memory and submit with the authorization code.
+        nonce:
+          type: string
+          description: Assign directly to ASAuthorizationAppleIDRequest.nonce without further hashing.
+        expiresAt:
+          type: string
+          format: date-time
+    DirectIssueAppleRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationAnchor, connectorAnchor, bundleId, challenge, authorizationCode]
+      properties:
+        applicationAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+        connectorAnchor:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Enabled Apple connector selected by the native rule.
+        bundleId:
+          type: string
+          maxLength: 255
+          pattern: '^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$'
+          description: Exact case-sensitive iOS Bundle ID allowed by the same rule.
+        challenge:
+          type: string
+          minLength: 43
+          maxLength: 43
+        authorizationCode:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: UTF-8 authorization code from ASAuthorizationAppleIDCredential.
+        firstName:
+          type: string
+          maxLength: 256
+          description: Optional user-editable given name for new accounts only.
+        lastName:
+          type: string
+          maxLength: 256
+          description: Optional user-editable family name for new accounts only.
+        agreementAcceptance:
+          type: object
+          additionalProperties: false
+          required: [revision, locale, contentSha256, confirmed]
+          description: |
+            Used for applications requiring explicit Basic Terms, after the native client displayed the complete
+            versioned basic terms and received an affirmative confirmation.
+            A prior `LegalAgreementRequired` response supplies the text and
+            digest. Start a fresh Apple challenge and use a new code for this retry.
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+            locale:
+              type: string
+              enum: [en-US, zh-CN]
+            contentSha256:
+              type: string
+              pattern: "^[a-f0-9]{64}$"
+            confirmed:
+              type: boolean
+              const: true
+    DirectIssueOAuthResponse:
+      type: object
+      required:
+        - applicationAnchor
+        - accessToken
+        - refreshToken
+        - claims
+      properties:
+        claims:
+          $ref: "#/components/schemas/ClaimsStateView"
+        applicationAnchor:
+          type: string
+        accessToken:
+          type: string
+          description: |
+            Short-lived access token (JWT). Payload `sub` is the pairwise
+            sector subject, `sid` identifies the session, and
+            `jti` identifies this token instance. It contains no profile claims
+            or raw account identifier; use Session API `/userinfo` for current
+            shared identity data.
+        refreshToken:
+          type: string
+          description: Long-lived refresh token JWT with stable payload `sid`, version identifier `jti`, and positive `rotationVersion`. It contains no user identifier. Use Session API `/refresh` to obtain a new access token without another provider authorization.
     DirectIssueSteamTicketRequest:
       type: object
       additionalProperties: false
@@ -729,7 +1173,7 @@ components:
         `RequiredClaimDataMissing`) the `claims` view and the `errand`
         handoff are present. When an application requires explicit Basic Terms and the account
         lacks the current receipt, `LegalAgreementRequired` includes `agreement` with
-        the complete versioned basic terms for Steam native presentation, or
+        the complete versioned basic terms for Google, Apple or Steam native presentation, or
         `termsUrl` identifies the version to accept during browser sign-in for
         provisioned AccessKey and PublicKey credentials.
       required:
@@ -752,6 +1196,26 @@ components:
           $ref: "#/components/schemas/ErrandHandoff"
         agreement:
           $ref: "#/components/schemas/NativeLegalAgreementChallenge"
+    DirectIssueGoogleConflictError:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [AuthorizationArtifactStale, OAuthProviderAlreadyLinked, LegalAgreementRevisionMismatch]
+        requiredRevision:
+          type: integer
+          minimum: 1
+    DirectIssueAppleConflictError:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [AuthorizationArtifactStale, LegalAgreementRevisionMismatch]
+        requiredRevision:
+          type: integer
+          minimum: 1
     DirectIssueSteamTicketConflictError:
       type: object
       required: [reason]

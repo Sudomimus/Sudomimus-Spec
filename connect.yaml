@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sudomimus Connect
-  version: 6.5.0
+  version: 7.1.0
   summary: Token exchange API for the Sudomimus authentication platform.
   description: |
     The Connect API is the public entry point for integrating applications.
@@ -839,6 +839,9 @@ components:
         - $ref: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintAppleOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintTwitchOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintTelegramOAuthByoa"
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintLinkedInOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
         - $ref: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
@@ -870,6 +873,9 @@ components:
           DISCORD_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintDiscordOAuthByoa"
           GOOGLE_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGoogleOAuthByoa"
           APPLE_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintAppleOAuthByoa"
+          TWITCH_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintTwitchOAuthByoa"
+          TELEGRAM_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintTelegramOAuthByoa"
+          LINKEDIN_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintLinkedInOAuthByoa"
           GITLAB_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintGitLabOAuthByoa"
           X_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintXOAuthByoa"
           BATTLENET_OAUTH_BYOA: "#/components/schemas/AuthenticationRuleConstraintBattleNetOAuthByoa"
@@ -1079,6 +1085,51 @@ components:
             method:
               type: string
               enum: [APPLE_OAUTH_BYOA]
+            payload:
+              type: object
+              additionalProperties: false
+              required: [connectorAnchor, servicesId]
+              properties:
+                connectorAnchor:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                servicesId:
+                  type: string
+                  maxLength: 255
+                  pattern: '^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$'
+                  description: Exact Apple Services ID paired with the connector in a browser sign-in rule.
+    AuthenticationRuleConstraintTwitchOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [TWITCH_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
+    AuthenticationRuleConstraintTelegramOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [TELEGRAM_OAUTH_BYOA]
+            payload:
+              $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
+    AuthenticationRuleConstraintLinkedInOAuthByoa:
+      allOf:
+        - $ref: "#/components/schemas/AuthenticationRuleConstraintCommon"
+        - type: object
+          required: [method, payload]
+          properties:
+            method:
+              type: string
+              enum: [LINKEDIN_OAUTH_BYOA]
             payload:
               $ref: "#/components/schemas/AuthenticationRuleOAuthConnectorPayload"
     AuthenticationRuleConstraintGitLabOAuthByoa:
